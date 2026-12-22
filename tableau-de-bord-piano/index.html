@@ -142,6 +142,36 @@
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
     @media print{.mast,.nav,.controls,.dropzone,.actions,.hero .lead-action{display:none!important}.layout{max-width:100%;padding:0}.hero{background:#f2f6fb;color:#1b3358;box-shadow:none;border:1px solid #ddd}.hero p,.eyebrow{color:#42607a}.panel{box-shadow:none;break-inside:avoid}}
 
+    /* Écoute active — mêmes surfaces, couleurs et composants que le tableau de bord. */
+    #overview-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+    #classical-history{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .active-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+    .active-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:17px 0 0}
+    .active-tabs .btn[aria-pressed=true]{background:#1e416e;color:white;border-color:#1e416e}
+    .active-date-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:0 0 15px}
+    .active-date-controls label{font-size:12px;font-weight:730;color:var(--muted)}
+    .active-date-controls .date{display:block;margin-top:4px;max-width:none;width:170px;min-height:44px}
+    .active-table{width:100%;table-layout:fixed;margin-top:12px}
+    .active-table th,.active-table td{white-space:normal;vertical-align:middle}
+    .active-table th:nth-child(2),.active-table td:nth-child(2){width:115px;text-align:center}
+    .active-table th:nth-child(3),.active-table td:nth-child(3){width:112px;text-align:right}
+    .active-standard{display:block;border-left:4px solid var(--standard-color);padding:6px 0 6px 11px}
+    .active-standard b{display:block;font-size:14px;color:var(--ink);font-weight:760;overflow-wrap:anywhere}
+    .active-standard small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+    .active-minutes{width:86px;max-width:100%;min-height:43px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--ink);text-align:center;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;padding:7px}
+    .active-total{font-weight:780;font-variant-numeric:tabular-nums;color:var(--ink)}
+    .active-status{font-size:12px;line-height:1.55;margin-top:13px;color:var(--muted)}
+    .active-status.active-error{color:#a73531}
+    .active-history-picker{display:grid;gap:6px;max-width:520px}
+    .active-history-picker select{max-width:100%;width:100%;min-height:44px}
+    .active-history-metric{background:#edf3fb;border-radius:12px;padding:15px 18px;margin:15px 0;color:#233b5f}
+    .active-history-metric strong{display:block;font-size:27px;font-weight:810;letter-spacing:-.04em}
+    .active-history-metric span{font-size:12px;color:var(--muted)}
+    html[data-theme=dark] .active-history-metric{background:var(--mode-soft);color:var(--mode-ink)}
+    html[data-theme=dark] .active-tabs .btn[aria-pressed=true]{background:var(--mode-accent);color:var(--mode-button-ink);border-color:var(--mode-accent)}
+    html[data-theme=dark] .active-status.active-error{color:#ffb6b1}
+    @media(max-width:1020px){#overview-kpis,#classical-history{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:500px){.active-table th:nth-child(2),.active-table td:nth-child(2){width:75px}.active-table th:nth-child(3),.active-table td:nth-child(3){width:75px}.active-table th,.active-table td{padding:10px 5px}.active-table .btn{min-height:36px;padding:5px 7px;font-size:11px}.active-standard{padding-left:7px}.active-standard b{font-size:13px}.active-minutes{width:65px}.active-tabs{gap:5px}.active-tabs .btn{padding:8px 11px}}
   </style>
   <link rel="stylesheet" href="classical.css">
   <link rel="stylesheet" href="./ecoute-dashboard.css?v=1.0.0">
@@ -152,7 +182,7 @@
     <section class="hero" aria-label="Présentation">
       <div class="eyebrow"><span>●</span> Carnet d'entraînement · Piano &amp; écoute intérieure</div>
       <h1>Chaque séance fait<br>progresser ton jeu.</h1>
-      <p>Retrouve ton piano, ton répertoire et ton écoute intérieure dans une vue commune. Le temps au piano et le travail de l’oreille sont comptés séparément ; le classique est renseigné chaque jour, avec conservation des estimations antérieures.</p>
+      <p>Retrouve ton piano, ton répertoire, ton écoute intérieure et ton écoute active dans une vue commune. Le temps au piano et le travail de l’oreille sont comptés séparément ; le classique est renseigné chaque jour, avec conservation des estimations antérieures.</p>
       <div class="hero-actions"><span class="hero-pill" id="hero-period">Période commune : —</span><span class="hero-pill" id="hero-update">Dernière séance : —</span><button class="btn lead-action" id="hero-import" type="button">+ Actualiser mes données</button></div>
     </section>
     <nav class="nav" aria-label="Sections du tableau de bord">
@@ -160,6 +190,7 @@
       <button type="button" data-tab="rhythm" aria-selected="false">Rythme &amp; régularité</button>
       <button type="button" data-tab="tracks" aria-selected="false">Parcours</button>
       <button type="button" data-tab="classical" aria-selected="false">Classique &amp; répertoire</button>
+      <button type="button" data-tab="active" aria-selected="false">Écoute active</button>
       <button type="button" data-tab="data" aria-selected="false">Mes données</button>
     </nav>
     <div class="notice hidden" id="notice" role="status"></div>
@@ -175,12 +206,12 @@
       </div>
       <article class="panel padded ear-summary vocab-summary" id="vocab-summary" aria-label="Synthèse du vocabulaire"></article>
       <article class="panel padded ear-summary" id="ear-summary" aria-label="Synthèse de l’écoute intérieure"></article>
-      <div class="grid-2"><div class="panel padded"><div class="panel-header"><div><h3>Ton rythme semaine après semaine</h3><p class="sub">Deux barres par semaine : piano (P) et hors piano (H)*</p></div><select id="chart-measure" class="tiny-option" aria-label="Mesure des barres"><option value="minutes">Heures</option><option value="sessions">Séances</option></select></div><div id="weekly-chart"></div><p class="sub" style="margin-top:12px">* Une séance mixte figure dans P et H pour ses durées respectives. Elle compte une seule fois dans les séances Vocabulaire.</p><div class="legend"><span><i class="dot" style="background:var(--blues)"></i>Blues</span><span><i class="dot" style="background:var(--jazz)"></i>Jazz</span><span><i class="dot" style="background:var(--bases)"></i>Bases</span><span><i class="dot" style="background:#9770be"></i>Classique (durée quotidienne)</span><span><i class="dot" style="background:#a255a0"></i>Vocabulaire au piano</span><span><i class="dot" style="background:#a55736"></i>Écoute intérieure</span><span><i class="dot" style="background:#dba4cb"></i>Vocabulaire hors piano</span></div></div>
+      <div class="grid-2"><div class="panel padded"><div class="panel-header"><div><h3>Ton rythme semaine après semaine</h3><p class="sub">Deux barres par semaine : piano (P) et hors piano (H)*</p></div><select id="chart-measure" class="tiny-option" aria-label="Mesure des barres"><option value="minutes">Heures</option><option value="sessions">Séances</option></select></div><div id="weekly-chart"></div><p class="sub" style="margin-top:12px">* Une séance mixte figure dans P et H pour ses durées respectives. L’écoute active est intégrée aux heures hors piano, mais ne compte pas comme séance.</p><div class="legend"><span><i class="dot" style="background:var(--blues)"></i>Blues</span><span><i class="dot" style="background:var(--jazz)"></i>Jazz</span><span><i class="dot" style="background:var(--bases)"></i>Bases</span><span><i class="dot" style="background:#9770be"></i>Classique (durée quotidienne)</span><span><i class="dot" style="background:#a255a0"></i>Vocabulaire au piano</span><span><i class="dot" style="background:#a55736"></i>Écoute intérieure</span><span><i class="dot" style="background:#dba4cb"></i>Vocabulaire hors piano</span><span><i class="dot" style="background:#3696b3"></i>Écoute active</span></div></div>
       <div class="panel padded"><div class="panel-header"><div><h3>Répartition du temps au piano</h3><p class="sub">Blues, Jazz, Bases, Vocabulaire piano et classique · sur la période choisie</p></div></div><div class="track-list" id="track-share"></div><div class="summary-strip" id="mini-summary"></div></div></div>
-      <div class="grid-2 equal"><div class="panel padded"><div class="panel-header"><div><h3>Historique hebdomadaire</h3><p class="sub">Semaines civiles (les semaines aux bornes peuvent être partielles)</p></div></div><div class="table-wrap" id="weekly-table"></div></div><div class="panel padded"><div class="panel-header"><div><h3>Pratique par mois</h3><p class="sub">Piano, écoute intérieure et vocabulaire hors piano, comptés séparément</p></div></div><div class="table-wrap" id="monthly-table"></div></div></div>
+      <div class="grid-2 equal"><div class="panel padded"><div class="panel-header"><div><h3>Historique hebdomadaire</h3><p class="sub">Semaines civiles (les semaines aux bornes peuvent être partielles)</p></div></div><div class="table-wrap" id="weekly-table"></div></div><div class="panel padded"><div class="panel-header"><div><h3>Pratique par mois</h3><p class="sub">Piano et travail musical hors piano, comptés séparément</p></div></div><div class="table-wrap" id="monthly-table"></div></div></div>
     </section>
     <section id="view-rhythm" class="view hidden"><div class="head-row"><div><h2>Rythme &amp; régularité</h2><p class="sub">Les indicateurs ci-dessous décrivent la pratique au piano. L’écoute intérieure dispose de ses propres repères dans la vue d’ensemble.</p></div></div><div class="kpis" id="rhythm-kpis"></div><div class="grid-2 equal"><div class="panel padded"><div class="panel-header"><div><h3>Jours de la semaine</h3><p class="sub">Durée cumulée du lundi au dimanche</p></div></div><div id="dow-chart"></div></div><div class="panel padded"><div class="panel-header"><div><h3>Tes repères de régularité</h3><p class="sub">Quelques indicateurs complémentaires</p></div></div><div id="rhythm-details"></div></div></div></section>
-    <section id="view-tracks" class="view hidden"><div class="head-row"><div><h2>Mes cinq parcours</h2><p class="sub">Comparer les efforts, pas uniquement le nombre de séances.</p></div></div><div class="source-grid" id="track-detail"></div><div class="panel padded"><h3>Comment lire ces chiffres ?</h3><p class="sub" style="font-size:13px;line-height:1.7;margin-top:12px">Une séance compte uniquement lorsqu'elle est marquée comme terminée. Pour Vocabulaire, les minutes au piano et hors piano restent distinctes. Les durées affichées sont celles inscrites dans tes applications (durée des séances Blues/Jazz et durée réelle renseignée dans Bases et Écoute intérieure). Les moyennes représentent du temps enregistré, pas un suivi automatique du clavier ou de la concentration.</p></div><div class="panel padded" style="margin-top:18px"><div class="panel-header"><h3>Mes activités sur la période</h3><select id="activity-filter" class="select" aria-label="Filtrer les activités"><option value="all">Toutes les activités</option><option value="piano">Piano seulement</option><option value="ear">Écoute intérieure seulement</option><option value="off-piano">Tout le travail hors piano</option></select></div><div class="table-wrap" id="activity-history"></div></div></section>
+    <section id="view-tracks" class="view hidden"><div class="head-row"><div><h2>Mes cinq parcours</h2><p class="sub">Comparer les efforts, pas uniquement le nombre de séances.</p></div></div><div class="source-grid" id="track-detail"></div><div class="panel padded"><h3>Comment lire ces chiffres ?</h3><p class="sub" style="font-size:13px;line-height:1.7;margin-top:12px">Une séance compte uniquement lorsqu'elle est marquée comme terminée. Pour Vocabulaire, les minutes au piano et hors piano restent distinctes. Les durées affichées sont celles inscrites dans tes applications (durée des séances Blues/Jazz et durée réelle renseignée dans Bases et Écoute intérieure). Les moyennes représentent du temps enregistré, pas un suivi automatique du clavier ou de la concentration.</p></div><div class="panel padded" style="margin-top:18px"><div class="panel-header"><h3>Mes activités sur la période</h3><select id="activity-filter" class="select" aria-label="Filtrer les activités"><option value="all">Toutes les activités</option><option value="piano">Piano seulement</option><option value="ear">Écoute intérieure seulement</option><option value="active">Écoute active seulement</option><option value="off-piano">Tout le travail hors piano</option></select></div><div class="table-wrap" id="activity-history"></div></div></section>
 
     <section id="view-classical" class="view hidden">
       <div class="head-row"><div><h2>Classique &amp; répertoire</h2><p class="sub">Tes deux premières années, les œuvres étudiées et les projets à venir.</p></div></div>
@@ -219,12 +250,34 @@
         </form>
       </div>
     </section>
+    <section id="view-active" class="view hidden">
+      <div class="head-row"><div><h2>Écoute active</h2><p class="sub" style="font-size:14px;font-weight:650">Mon répertoire de standards de jazz</p><p class="sub">Renseigne ton temps d’écoute attentive, hors piano, pour chaque standard.</p></div></div>
+      <p id="active-status" class="sub active-status" role="status" aria-live="polite"></p><div class="kpis" id="active-kpis"></div>
+      <div class="panel padded"><div class="panel-header"><div><h3>Temps cumulé par parcours</h3><p class="sub">Toutes les écoutes actives, depuis la première saisie.</p></div></div><div class="track-list" id="active-group-summary"></div></div>
+      <div class="active-tabs" role="group" aria-label="Vue du journal d’écoute active"><button class="btn secondary" type="button" data-active-mode="daily" aria-pressed="true">Saisie quotidienne</button><button class="btn secondary" type="button" data-active-mode="history" aria-pressed="false">Historique par standard</button></div>
+      <div class="active-stack">
+        <article class="panel padded" id="active-daily">
+          <div class="panel-header"><div><h3>Mes écoutes du jour</h3><p class="sub">Saisis le total en minutes pour chaque standard. Une nouvelle saisie remplace la précédente ; 0 efface la durée.</p></div></div>
+          <div class="active-date-controls"><label>Date d’écoute<input type="date" class="date" id="active-date" required></label><button class="btn secondary" id="active-today" type="button">Aujourd’hui</button></div>
+          <div class="active-tabs" role="group" aria-label="Filtrer les standards"><button class="btn secondary" type="button" data-active-group="all" aria-pressed="true">Tous</button><button class="btn secondary" type="button" data-active-group="blues" aria-pressed="false">Blues</button><button class="btn secondary" type="button" data-active-group="jazz" aria-pressed="false">Jazz</button><button class="btn secondary" type="button" data-active-group="bases" aria-pressed="false">Bases</button></div>
+          <table class="active-table"><thead><tr><th scope="col">Standard</th><th scope="col">Jour (min)</th><th scope="col">Cumul</th></tr></thead><tbody id="active-daily-body"></tbody></table>
+        </article>
+        <article class="panel padded hidden" id="active-history">
+          <div class="active-history-picker"><label for="active-standard-select"><h3>Choisir un standard</h3></label><select class="select" id="active-standard-select"></select></div>
+          <div class="active-history-metric"><span>Temps d’écoute cumulé</span><strong id="active-history-total">0 min</strong><span id="active-history-days"></span></div>
+          <p class="sub" id="active-history-empty">Aucune écoute enregistrée pour ce standard.</p>
+          <table class="active-table" id="active-history-table"><thead><tr><th scope="col">Date</th><th scope="col">Durée (min)</th><th scope="col">Action</th></tr></thead><tbody id="active-history-body"></tbody></table>
+        </article>
+        
+        <div class="privacy"><span class="privacy-symbol" aria-hidden="true">◎</span><div>Ces temps sont ajoutés au <strong>temps musical total</strong>, jamais au temps de pratique au piano. Les durées d’écoute active sont des relevés journaliers, non des séances de piano ou d’écoute intérieure.</div></div>
+      </div>
+    </section>
     <section id="view-data" class="view hidden"><div class="head-row"><div><h2>Mes données &amp; sauvegardes</h2><p class="sub">Cinq parcours réunis grâce à la synchronisation privée, à la lecture locale ou aux sauvegardes.</p></div></div>
       <div class="panel padded"><div class="dropzone" id="dropzone"><div class="dropicon" aria-hidden="true">⇧</div><h3>Importer tes sauvegardes</h3><p>Sélectionne jusqu'à cinq fichiers JSON en une seule fois, depuis ton iPad, iCloud Drive, Google Drive (dans l'app Fichiers) ou ton ordinateur. Tu peux ensuite remplacer une sauvegarde à la fois.</p><button class="btn" id="pick-files" type="button">Choisir les fichiers JSON</button><input id="file-input" type="file" accept=".json,application/json" multiple hidden><p style="margin:10px auto 0">Ou glisse les fichiers ici depuis un ordinateur.</p></div><div class="source-grid" id="sources-status"></div>
         <div class="privacy"><span class="privacy-symbol" aria-hidden="true">◎</span><div><strong>Confidentialité par défaut.</strong> Les imports de fichiers sont analysés dans ton navigateur. Si tu actives la synchronisation privée, tes applications transmettent leur suivi à ton espace Supabase protégé par ton accès Piano. Tes séances ne sont pas publiées dans GitHub. Une copie reste conservée localement sur cet appareil.</div></div>
       </div>
       <div class="instructions"><div class="panel padded"><h3>Synchronisation depuis les icônes iPad</h3><p>Touche <strong>☁ Connecter mon suivi</strong> en bas à droite et utilise le même accès Piano que dans tes cinq applications. Ouvre chaque icône une première fois pour transmettre son historique. Ensuite, le tableau de bord récupère les mises à jour à son ouverture, à ton retour et toutes les 30 secondes lorsqu’il est visible.</p><h3>Import manuel facultatif</h3><ol><li>Depuis chaque parcours, exporte sa sauvegarde JSON dans <strong>Fichiers</strong> (sur iPad, iCloud Drive ou Google Drive).</li><li>Dans ce tableau de bord, touche <strong>Choisir les fichiers JSON</strong> et sélectionne les sauvegardes des cinq parcours. Tu peux aussi n'importer que celui qui a changé.</li><li>Les statistiques sont recalculées immédiatement. Une fois importées, elles restent disponibles dans ce navigateur.</li></ol><p>Si tu stockes les fichiers dans un dossier Google Drive, l'application <strong>Fichiers</strong> peut les présenter comme des documents locaux. Le choix du fichier reste une action manuelle.</p></div><div class="panel padded"><h3>Lecture automatique des sites GitHub</h3><p>Si cette page et tes applications Blues/Jazz/Écoute intérieure sont ouvertes dans Safari sous le <strong>même domaine github.io</strong>, le tableau de bord peut lire leurs sauvegardes directement dans le stockage local, sans fichier à sélectionner.</p><label class="toggle-row"><input type="checkbox" id="auto-sync" checked><span><strong>Activer la lecture automatique locale</strong><small>Vérification à l'ouverture, au retour sur l'onglet et périodiquement si la page est visible. Fonctionne uniquement à origine web et profil de navigateur identiques.</small></span></label><button class="btn secondary" type="button" id="rescan">Vérifier les données locales</button><p>Les applications installées séparément sur l’écran d’accueil ont des stockages isolés : utilise la synchronisation privée pour les relier. La lecture locale reste disponible pour les onglets Safari partageant le même stockage. Les sites OpenAI d’origine nécessitent un import séparé.</p></div></div>
-      <div class="panel padded" style="margin-top:16px"><h3>Exporter et conserver ton historique</h3><p class="sub">Un export global permet de préserver les quatre sauvegardes, ton répertoire classique et tes réglages du tableau de bord. Le CSV est un relevé de statistiques, sans notes de séance.</p><div class="actions"><button class="btn secondary" id="export-bundle" type="button">Exporter mon archive JSON</button><button class="btn secondary" id="export-csv" type="button">Exporter le bilan CSV</button><button class="btn ghost" id="print" type="button">Imprimer / PDF</button></div><p class="sub">Attention : le stockage local de Safari peut être vidé si tu effaces les données du site. Continue de sauvegarder régulièrement tes parcours.</p></div>
+      <div class="panel padded" style="margin-top:16px"><h3>Exporter et conserver ton historique</h3><p class="sub">Un export global permet de préserver les quatre sauvegardes, ton répertoire classique, tes écoutes actives et tes réglages du tableau de bord. Le CSV est un relevé de statistiques, sans notes de séance.</p><div class="actions"><button class="btn secondary" id="export-bundle" type="button">Exporter mon archive JSON</button><button class="btn secondary" id="export-csv" type="button">Exporter le bilan CSV</button><button class="btn ghost" id="print" type="button">Imprimer / PDF</button></div><p class="sub">Attention : le stockage local de Safari peut être vidé si tu effaces les données du site. Continue de sauvegarder régulièrement tes parcours.</p></div>
     </section>
     <p class="footnote" id="footer-detail">Tableau de bord de pratique pianistique · Calculs fondés sur les séances terminées et leurs dates · Fichiers stockés sur ton appareil.</p>
   </main>
@@ -232,6 +285,7 @@
   <script src="classical-defaults.js"></script>
   <script src="./classical-data.js"></script>
   <script src="./classical-practice.js?v=1.0.0"></script>
+  <script src="./active-listening.js?v=1.0.0"></script>
   <script>
   (() => {
     'use strict';
@@ -243,8 +297,8 @@
     const COMPARISON_NAMES = ['blues','jazz','bases'];
     const PIANO_NAMES = COMPARISON_NAMES.concat('vocab');
     const DISPLAY_NAMES = PIANO_NAMES.concat('classical');
-    const TRACK_META = {...TRACKS,classical:CLASSICAL,vocabOff:{name:'Vocabulaire hors piano',color:'#dba4cb'}};
-    const isPianoRow = r => r.track!=='ear'&&(r.track!=='vocab'||r.minutes>0);
+    const TRACK_META = {...TRACKS,classical:CLASSICAL,vocabOff:{name:'Vocabulaire hors piano',color:'#dba4cb'},active:{name:'Écoute active',color:'#3696b3'}};
+    const isPianoRow = r => r.track!=='ear'&&r.track!=='active'&&(r.track!=='vocab'||r.minutes>0);
     const HISTORIC_HOURS = 380;
     const HISTORIC_FROM = '2024-09-01', HISTORIC_TO = '2026-08-31';
     const DEFAULT_WORKS = window.PIANO_CLASSICAL_DEFAULT_WORKS || [];
@@ -398,7 +452,8 @@
   const totalMinutes=classicalMinutes+observedMinutes;
   const earMinutes=state.sources.ear?records('ear',state.sources.ear.raw).rows.reduce((sum,r)=>sum+(r.minutes||0),0):0;
   const vocabOffMinutes=state.sources.vocab?records('vocab',state.sources.vocab.raw).rows.reduce((sum,r)=>sum+r.offPianoMinutes,0):0;
-  return {observedMinutes,addedDays,addedMinutes,inHistoryDays,classicalMinutes,totalMinutes,earMinutes,vocabOffMinutes,musicMinutes:totalMinutes+earMinutes+vocabOffMinutes,start,missing:COMPARISON_NAMES.filter(k=>!state.sources[k])};
+  const activeMinutes=PianoActiveListening.rows().reduce((sum,r)=>sum+r.minutes,0);
+  return {observedMinutes,addedDays,addedMinutes,inHistoryDays,classicalMinutes,totalMinutes,earMinutes,vocabOffMinutes,activeMinutes,musicMinutes:totalMinutes+earMinutes+vocabOffMinutes+activeMinutes,start,missing:COMPARISON_NAMES.filter(k=>!state.sources[k])};
 }
     function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){notify('Stockage indisponible dans ce navigateur : conserve les JSON originaux.');return false}}
     function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object'){
@@ -455,6 +510,7 @@
           const content=JSON.parse(await file.text());const kind=detect(content,file.name);
           if(kind==='bundle'){
             const settings=content.settings;if(settings&&typeof settings==='object'){if(['common','30','90','all','custom'].includes(settings.period))state.period=settings.period;for(const key of ['customStart','customEnd'])if(Number.isFinite(parseISO(settings[key])))state[key]=settings[key];if(typeof settings.autoSync==='boolean')state.autoSync=settings.autoSync;}
+            if(content.activeListening){PianoActiveListening.importRecords(content.activeListening);succeeded.push('Écoute active');}
             if(content.classical?.practice){state.classicalPractice=ClassicalPractice.clean(content.classical.practice);succeeded.push('Temps classique');}
             if(content.classical&&Array.isArray(content.classical.repertoire)){state.repertoire=content.classical.repertoire.map(cleanWork).filter(Boolean);succeeded.push('Répertoire classique');}
             for(const [k,v] of Object.entries(content.sources)){
@@ -476,6 +532,7 @@
     per[kind]=src?records(kind,src.raw):{rows:[],invalidDates:0,undated:0,unmeasured:0};
     all=all.concat(per[kind].rows);
   }
+  all=all.concat(PianoActiveListening.rows());
   const classicAll=classicalRows();
   const allDates=all.map(row=>row.date).concat(classicAll.filter(r=>r.minutes>0).map(r=>r.date)).sort();
   if(!allDates.length)return {empty:true,missing,per,tracks:{}};
@@ -492,21 +549,22 @@
   if(from>to)[from,to]=[to,from];
   const rows=all.filter(row=>row.date>=from&&row.date<=to);
   const tracks={},weeks=new Map(),months=new Map(),dow=Array(7).fill(0),dates=new Set();
-  for(const key of NAMES.concat('classical','vocabOff'))tracks[key]={minutes:0,sessions:0,withDuration:0,days:new Set(),unmeasured:0};
+  for(const key of NAMES.concat('classical','vocabOff','active'))tracks[key]={minutes:0,sessions:0,withDuration:0,days:new Set(),unmeasured:0};
   function getWeek(date){
     const wk=monday(date);
-    if(!weeks.has(wk))weeks.set(wk,{date:wk,blues:{minutes:0,sessions:0},jazz:{minutes:0,sessions:0},bases:{minutes:0,sessions:0},classical:{minutes:0,sessions:0},ear:{minutes:0,sessions:0},vocab:{minutes:0,sessions:0},vocabOff:{minutes:0,sessions:0},days:new Set(),earDays:new Set(),minutes:0,sessions:0});
+    if(!weeks.has(wk))weeks.set(wk,{date:wk,blues:{minutes:0,sessions:0},jazz:{minutes:0,sessions:0},bases:{minutes:0,sessions:0},classical:{minutes:0,sessions:0},ear:{minutes:0,sessions:0},vocab:{minutes:0,sessions:0},vocabOff:{minutes:0,sessions:0},active:{minutes:0,sessions:0},days:new Set(),earDays:new Set(),minutes:0,sessions:0});
     return weeks.get(wk);
   }
   function getMonth(date){
     const month=date.slice(0,7);
-    if(!months.has(month))months.set(month,{date:month,blues:0,jazz:0,bases:0,classical:0,ear:0,vocab:0,vocabOff:0,vocabOffSessions:0,earSessions:0,earDays:new Set(),minutes:0,sessions:0,days:new Set()});
+    if(!months.has(month))months.set(month,{date:month,blues:0,jazz:0,bases:0,classical:0,ear:0,vocab:0,vocabOff:0,active:0,vocabOffSessions:0,earSessions:0,earDays:new Set(),minutes:0,sessions:0,days:new Set()});
     return months.get(month);
   }
   let recordedMinutes=0,measuredMinutes=0,withDuration=0;
   const pianoRows=rows.filter(isPianoRow),earRows=rows.filter(r=>r.track==='ear'),vocabRows=rows.filter(r=>r.track==='vocab');
   for(const row of vocabRows.filter(r=>r.offPianoMinutes>0)){const t=tracks.vocabOff,mins=row.offPianoMinutes;t.minutes+=mins;t.sessions++;t.days.add(row.date);t.withDuration++;const w=getWeek(row.date);w.vocabOff.minutes+=mins;w.vocabOff.sessions++;const m=getMonth(row.date);m.vocabOff+=mins;m.vocabOffSessions++;}
   for(const row of earRows){const t=tracks.ear,mins=row.minutes||0;t.minutes+=mins;t.sessions++;t.days.add(row.date);if(row.minutes!==null)t.withDuration++;else t.unmeasured++;const w=getWeek(row.date);w.ear.minutes+=mins;w.ear.sessions++;w.earDays.add(row.date);const m=getMonth(row.date);m.ear+=mins;m.earSessions++;m.earDays.add(row.date);}
+  for(const row of rows.filter(r=>r.track==='active')){const t=tracks.active;t.minutes+=row.minutes;t.days.add(row.date);t.withDuration++;getWeek(row.date).active.minutes+=row.minutes;getMonth(row.date).active+=row.minutes;}
   for(const row of pianoRows){
     const {track,date}=row,mins=row.minutes??0;
     dates.add(date);
@@ -554,7 +612,7 @@
   for(const [day,value] of Object.entries(dayTotals)){
     if(value>bestDayMinutes){bestDayMinutes=value;bestDay=day;}
   }
-  return {empty:false,first,last,common,from,to,missing,per,rows,pianoRows,earRows,tracks,dates,minutes,earMinutes:tracks.ear.minutes,vocabOffMinutes:tracks.vocabOff.minutes,musicMinutes:minutes+tracks.ear.minutes+tracks.vocabOff.minutes,vocabSessions:vocabRows.length,recordedMinutes,classicRows,classicMinutes,classicDates:classicalDates,classicDays:classicalDates.length,withDuration,sessions:pianoRows.length,activeDays:dates.size,periodDays,longest,weekAvgMinutes:minutes*7/periodDays,weekAvgSessions:pianoRows.length*7/periodDays,activeDaysPerWeek:dates.size*7/periodDays,avgSession:withDuration?measuredMinutes/withDuration:0,avgDay:dates.size?minutes/dates.size:0,weekly:weeksArr,monthly:monthArr,dow,bestDay,bestDayMinutes};
+  return {empty:false,first,last,common,from,to,missing,per,rows,pianoRows,earRows,tracks,dates,minutes,earMinutes:tracks.ear.minutes,vocabOffMinutes:tracks.vocabOff.minutes,activeMinutes:tracks.active.minutes,musicMinutes:minutes+tracks.ear.minutes+tracks.vocabOff.minutes+tracks.active.minutes,vocabSessions:vocabRows.length,recordedMinutes,classicRows,classicMinutes,classicDates:classicalDates,classicDays:classicalDates.length,withDuration,sessions:pianoRows.length,activeDays:dates.size,periodDays,longest,weekAvgMinutes:minutes*7/periodDays,weekAvgSessions:pianoRows.length*7/periodDays,activeDaysPerWeek:dates.size*7/periodDays,avgSession:withDuration?measuredMinutes/withDuration:0,avgDay:dates.size?minutes/dates.size:0,weekly:weeksArr,monthly:monthArr,dow,bestDay,bestDayMinutes};
 }
         function kpi(label,value,hint,strong=false){return `<article class="kpi panel${strong?' strong':''}"><div class="label">${label}</div><div class="value">${escapeHTML(value)}</div><div class="hint">${hint}</div></article>`;}
     function renderChart(where,data,mode='minutes',daysOfWeek=false){
@@ -591,7 +649,7 @@
     }
     function renderOverview(){
       const s=stats,ready=!s.empty;
-      $('overview-kpis').innerHTML=kpi('Temps au piano',ready?hours(s.minutes):'—','Sur la période · classique inclus',true)+kpi('Écoute intérieure',ready&&state.sources.ear?hours(s.earMinutes):'—',state.sources.ear?'Sur la période · hors temps au piano':'Sauvegarde d’écoute à importer')+kpi('Vocabulaire hors piano',ready&&state.sources.vocab?hours(s.vocabOffMinutes):'—','Écoute, analyse, chant, travail mental')+kpi('Temps musical total',ready?hours(s.musicMinutes):'—','Piano + écoute intérieure + vocabulaire hors piano');
+      $('overview-kpis').innerHTML=kpi('Temps au piano',ready?hours(s.minutes):'—','Sur la période · classique inclus',true)+kpi('Écoute intérieure',ready&&state.sources.ear?hours(s.earMinutes):'—',state.sources.ear?'Sur la période · hors temps au piano':'Sauvegarde d’écoute à importer')+kpi('Vocabulaire hors piano',ready&&state.sources.vocab?hours(s.vocabOffMinutes):'—','Écoute, analyse, chant, travail mental')+kpi('Écoute active',ready?hours(s.activeMinutes):'0 min','Standards · hors temps au piano')+kpi('Temps musical total',ready?hours(s.musicMinutes):'—','Piano + travail musical hors piano');
       renderEarSummary();renderVocabSummary();
       if(s.empty){
         $('weekly-chart').innerHTML='<div class="empty-chart">Tes graphiques apparaîtront après import.</div>';
@@ -600,10 +658,10 @@
       }
       $('period-explainer').textContent=`Du ${shortDate(s.from)} au ${shortDate(s.to)} · ${s.periodDays} jours${s.missing.length?' · piano : '+s.missing.length+' parcours absent(s)':''}`;
       renderPracticeChart();renderTrackShare();
-      const weeklyRows=[...s.weekly].reverse().map(w=>`<tr><td><b>${shortDate(w.date)}</b></td><td>${w.sessions} / ${w.ear.sessions+w.vocabOff.sessions}</td><td>${hours(w.minutes)}</td><td>${hours(w.ear.minutes)}</td><td>${hours(w.vocabOff.minutes)}</td><td><b>${hours(w.minutes+w.ear.minutes+w.vocabOff.minutes)}</b></td></tr>`);
-      renderTable('weekly-table',['Semaine du','Séances P / H*','Piano','Écoute','Vocab. hors piano','Total'],weeklyRows);
-      const monthRows=[...s.monthly].reverse().map(m=>`<tr><td><b>${new Date(m.date+'-01T12:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'})}</b></td><td>${m.sessions} / ${m.earSessions+m.vocabOffSessions}</td><td>${hours(m.minutes)}</td><td>${hours(m.ear)}</td><td>${hours(m.vocabOff)}</td><td><b>${hours(m.minutes+m.ear+m.vocabOff)}</b></td></tr>`);
-      renderTable('monthly-table',['Mois','Séances P / H*','Piano','Écoute','Vocab. hors piano','Total'],monthRows);
+      const weeklyRows=[...s.weekly].reverse().map(w=>`<tr><td><b>${shortDate(w.date)}</b></td><td>${w.sessions} / ${w.ear.sessions+w.vocabOff.sessions}</td><td>${hours(w.minutes)}</td><td>${hours(w.ear.minutes)}</td><td>${hours(w.vocabOff.minutes)}</td><td>${hours(w.active.minutes)}</td><td><b>${hours(w.minutes+w.ear.minutes+w.vocabOff.minutes+w.active.minutes)}</b></td></tr>`);
+      renderTable('weekly-table',['Semaine du','Séances P / H*','Piano','Écoute','Vocab. hors piano','Écoute active','Total'],weeklyRows);
+      const monthRows=[...s.monthly].reverse().map(m=>`<tr><td><b>${new Date(m.date+'-01T12:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'})}</b></td><td>${m.sessions} / ${m.earSessions+m.vocabOffSessions}</td><td>${hours(m.minutes)}</td><td>${hours(m.ear)}</td><td>${hours(m.vocabOff)}</td><td>${hours(m.active)}</td><td><b>${hours(m.minutes+m.ear+m.vocabOff+m.active)}</b></td></tr>`);
+      renderTable('monthly-table',['Mois','Séances P / H*','Piano','Écoute','Vocab. hors piano','Écoute active','Total'],monthRows);
     }
     function renderVocabSummary(){
       const src=state.sources.vocab,rows=src?records('vocab',src.raw).rows:[],period=stats.per?.vocab?.rows.filter(r=>r.date>=stats.from&&r.date<=stats.to)||[];
@@ -618,16 +676,16 @@
       $('ear-summary').innerHTML=`<div class="panel-header"><div><div class="ear-eyebrow">LE TRAVAIL DE L’OREILLE</div><h3>Mon écoute intérieure</h3><p class="sub">Une séance, même avec plusieurs séries, compte une seule fois.</p></div><a class="btn secondary" href="${link}" target="_blank" rel="noopener">Ouvrir l’application</a></div>${src?`<div class="ear-metrics"><div><strong>${hours(sum(all))}</strong><span>Temps cumulé d’écoute</span></div><div><strong>${hours(sum(weekRows))}</strong><span>Cette semaine · ${weekRows.length} séance(s)</span></div><div><strong>${all.length}</strong><span>Séances terminées au total</span></div><div><strong>${period?.withDuration?decimal(period.minutes/period.withDuration)+' min':'—'}</strong><span>Moyenne par séance · période choisie</span></div></div><div class="ear-progress"><div><strong>Palier ${progress.stage} / 36</strong><p>${progress.validated} paliers validés sur 36 · ${Math.round(progress.validated/36*100)} %</p><div class="progress"><div style="width:${progress.validated/36*100}%;background:#a55736"></div></div></div><div><strong>À reprendre</strong><p>${escapeHTML(progress.next)}</p><p>Dernière séance : ${dates.length?shortDate(dates.at(-1)):'Aucune séance terminée'}</p></div></div>`:'<p class="sub" style="margin-top:18px">Importe la sauvegarde JSON de Mon écoute intérieure dans « Mes données ». Sur GitHub, la lecture locale peut aussi actualiser ce parcours automatiquement.</p>'}`;
     }
     function renderPracticeChart(){
-      const data=stats.weekly.slice(-12),mode=measure,max=Math.max(1,...data.flatMap(w=>[w[mode],w.ear[mode]+w.vocabOff[mode]])),step=mode==='minutes'?60:1,top=Math.ceil(max/step)*step;
+      const data=stats.weekly.slice(-12),mode=measure,max=Math.max(1,...data.flatMap(w=>[w[mode],w.ear[mode]+w.vocabOff[mode]+w.active[mode]])),step=mode==='minutes'?60:1,top=Math.ceil(max/step)*step;
       let html='<div class="chart-area"><div class="chart-grid">';
       for(let i=4;i>=0;i--)html+=`<div class="grid-line"><span>${mode==='minutes'?decimal(top/60*i/4):decimal(top*i/4)}</span></div>`;
       html+='</div><div class="bar-plot practice-plot">';
       for(const w of data){
         html+='<div class="practice-week"><div class="practice-bars">';
         for(const ear of [false,true]){
-          const total=ear?w.ear[mode]+w.vocabOff[mode]:w[mode],label=ear?'Travail musical hors piano':'Piano',height=total?Math.max(2,100*total/top):0;
+          const total=ear?w.ear[mode]+w.vocabOff[mode]+w.active[mode]:w[mode],label=ear?'Travail musical hors piano':'Piano',height=total?Math.max(2,100*total/top):0;
           const desc=`${label} · semaine du ${shortDate(w.date)} : ${mode==='minutes'?hours(total):total+' séances'}`;
-          const segments=ear?['ear','vocabOff'].map(k=>`<div class="segment" style="height:${total?w[k][mode]/total*100:0}%;background:${TRACK_META[k].color}"></div>`).join(''):(mode==='minutes'?DISPLAY_NAMES:PIANO_NAMES).map(k=>`<div class="segment" style="height:${total?w[k][mode]/total*100:0}%;background:${TRACK_META[k].color}"></div>`).join('');
+          const segments=ear?['ear','vocabOff','active'].map(k=>`<div class="segment" style="height:${total?w[k][mode]/total*100:0}%;background:${TRACK_META[k].color}"></div>`).join(''):(mode==='minutes'?DISPLAY_NAMES:PIANO_NAMES).map(k=>`<div class="segment" style="height:${total?w[k][mode]/total*100:0}%;background:${TRACK_META[k].color}"></div>`).join('');
           html+=`<div class="bar-col" title="${escapeHTML(desc)}"><div class="bar-value">${mode==='minutes'?hoursShort(total):total}</div><div class="bar" role="img" aria-label="${escapeHTML(desc)}" style="height:${height}%">${segments}</div><span class="practice-type">${ear?'H':'P'}</span></div>`;
         }
         html+=`</div><div class="bar-label">${escapeHTML(shortWeek(w.date))}</div></div>`;
@@ -637,8 +695,8 @@
     function renderActivityHistory(){
       if(stats.empty){$('activity-history').innerHTML='<p class="source-empty">Aucune séance sur cette période.</p>';return;}
       const classical=stats.classicRows||[];
-      const rows=stats.rows.concat(classical).filter(r=>activityFilter==='all'||(activityFilter==='ear'?r.track==='ear':activityFilter==='off-piano'?r.track==='ear'||r.offPianoMinutes>0:isPianoRow(r))).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
-      renderTable('activity-history',['Date','Activité','Séance','Durée'],rows.map(r=>`<tr><td>${shortDate(r.date)}</td><td><span class="activity-category ${r.track==='ear'?'ear':''}">${r.track==='ear'?'Écoute intérieure':r.track==='vocab'?r.minutes>0?(r.offPianoMinutes>0?'Piano + hors piano':'Piano'):'Hors piano':'Piano'}</span><small class="activity-track">${TRACK_META[r.track].name}</small></td><td>${escapeHTML(r.title)}</td><td>${r.track==='vocab'?hours(r.minutes)+' piano · '+hours(r.offPianoMinutes)+' hors piano':r.minutes===null?'Non renseignée':hours(r.minutes)}</td></tr>`),'Aucune activité de cette catégorie sur la période.');
+      const rows=stats.rows.concat(classical).filter(r=>activityFilter==='all'||(activityFilter==='ear'?r.track==='ear':activityFilter==='active'?r.track==='active':activityFilter==='off-piano'?r.track==='ear'||r.track==='active'||r.offPianoMinutes>0:isPianoRow(r))).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+      renderTable('activity-history',['Date','Activité','Séance','Durée'],rows.map(r=>`<tr><td>${shortDate(r.date)}</td><td><span class="activity-category ${r.track==='ear'||r.track==='active'?'ear':''}">${r.track==='ear'?'Écoute intérieure':r.track==='active'?'Écoute active':r.track==='vocab'?r.minutes>0?(r.offPianoMinutes>0?'Piano + hors piano':'Piano'):'Hors piano':'Piano'}</span><small class="activity-track">${TRACK_META[r.track].name}</small></td><td>${escapeHTML(r.title)}</td><td>${r.track==='vocab'?hours(r.minutes)+' piano · '+hours(r.offPianoMinutes)+' hors piano':r.minutes===null?'Non renseignée':hours(r.minutes)}</td></tr>`),'Aucune activité de cette catégorie sur la période.');
     }
 
     function renderRhythm(){const s=stats;
@@ -667,7 +725,7 @@
     }
     function renderClassicHistory(){
   const life=lifetimeStats(),ready=!life.missing.length,total=hours(life.totalMinutes);
-  const cards=[[total,"Piano cumulé depuis septembre 2024 · "+(ready?PIANO_NAMES.filter(k=>!!state.sources[k]).length+" parcours piano chargés":"bilan piano partiel")],[state.sources.ear?hours(life.earMinutes):"—","Écoute intérieure cumulée · hors piano"],[state.sources.vocab?hours(life.vocabOffMinutes):"—","Vocabulaire cumulé hors piano"],[hours(life.musicMinutes),"Temps musical total cumulé · piano + écoute + vocabulaire hors piano"+(state.sources.ear?"":" · écoute à importer")]];
+  const cards=[[total,"Piano cumulé depuis septembre 2024 · "+(ready?PIANO_NAMES.filter(k=>!!state.sources[k]).length+" parcours piano chargés":"bilan piano partiel")],[state.sources.ear?hours(life.earMinutes):"—","Écoute intérieure cumulée · hors piano"],[state.sources.vocab?hours(life.vocabOffMinutes):"—","Vocabulaire cumulé hors piano"],[hours(life.activeMinutes),"Écoute active cumulée · hors piano"],[hours(life.musicMinutes),"Temps musical total cumulé · piano + travail musical hors piano"+(state.sources.ear?"":" · écoute à importer")]];
   $("classical-history").innerHTML=cards.map(x=>'<div class="classical-metric"><div class="n">'+escapeHTML(x[0])+'</div><div class="t">'+escapeHTML(x[1])+'</div></div>').join("");
   $("classical-overlap").textContent="Classique cumulé : "+hours(life.classicalMinutes)+" = 380 h historiques + "+hours(life.addedMinutes)+" depuis septembre 2026. Les anciennes estimations sont conservées jusqu’au 21 novembre 2026 ; tes saisies quotidiennes remplacent l’estimation de la date choisie.";
   $("classical-kpis").innerHTML=kpi("Classique historique","380 h","Sept. 2024 à août 2026 · dont 50 h de cours")+kpi("Classique depuis septembre 2026",hours(life.addedMinutes),life.addedDays+" journées · estimations conservées et durées renseignées")+kpi("Total musique classique",hours(life.classicalMinutes),"Historique + journal quotidien",true)+kpi("Total piano · tous parcours",total,"Classique + Blues + Jazz + Bases + Vocabulaire piano"+(ready?"":" · bilan partiel"));
@@ -689,17 +747,17 @@
       const missing=s.missing;
       if(missing.length&&NAMES.some(k=>!!state.sources[k])) banner('Comparaison provisoire : il manque '+missing.map(k=>TRACKS[k].name).join(', ')+'. Importe les autres sauvegardes pour une période commune fiable.');
       else if(!missing.length&&$('notice').classList.contains('notice')&&!$('notice').classList.contains('error'))clearBanner();
-      renderOverview();renderRhythm();renderTracks();renderActivityHistory();renderSources();renderClassicHistory();renderRepertoire();
+      renderOverview();renderRhythm();renderTracks();renderActivityHistory();renderSources();renderClassicHistory();renderRepertoire();PianoActiveListening.render();
       $('footer-detail').textContent=s.empty?'Tableau de bord de pratique pianistique · Toutes les analyses sont calculées dans ton navigateur.':`Statistiques calculées sur ${s.sessions} séances de piano et ${s.tracks.ear.sessions} séances d’écoute et ${s.vocabSessions} séances Vocabulaire (comprises selon leur activité) du ${shortDate(s.from)} au ${shortDate(s.to)} · Source : sauvegardes personnelles · Synchronisation privée si ton accès Piano est connecté.`;
     }
     function selectTab(which){tab=which;
       for(const el of document.querySelectorAll('[data-tab]'))el.setAttribute('aria-selected',String(el.dataset.tab===which));
       for(const view of document.querySelectorAll('.view'))view.classList.toggle('hidden',view.id!=='view-'+which);
-      if(which==='data')renderSources();
+      if(which==='data')renderSources();if(which==='active')PianoActiveListening.render();
       window.scrollTo({top:0,behavior:'smooth'});
     }
     function download(name,contents,mime){const blob=new Blob([contents],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);}
-    function bundleData(){return {kind:'piano-dashboard-bundle',version:5,createdAt:new Date().toISOString(),settings:{period:state.period,customStart:state.customStart,customEnd:state.customEnd,autoSync:state.autoSync},classical:{historicalHours:HISTORIC_HOURS,from:HISTORIC_FROM,to:HISTORIC_TO,practice:ClassicalPractice.clean(state.classicalPractice),repertoire:state.repertoire},sources:Object.fromEntries(NAMES.filter(k=>state.sources[k]).map(k=>[k,{raw:state.sources[k].raw,filename:state.sources[k].filename}]))};}
+    function bundleData(){return {kind:'piano-dashboard-bundle',version:6,activeListening:PianoActiveListening.exportRecords(),createdAt:new Date().toISOString(),settings:{period:state.period,customStart:state.customStart,customEnd:state.customEnd,autoSync:state.autoSync},classical:{historicalHours:HISTORIC_HOURS,from:HISTORIC_FROM,to:HISTORIC_TO,practice:ClassicalPractice.clean(state.classicalPractice),repertoire:state.repertoire},sources:Object.fromEntries(NAMES.filter(k=>state.sources[k]).map(k=>[k,{raw:state.sources[k].raw,filename:state.sources[k].filename}]))};}
     function exportBundle(){
       // Le répertoire peut être sauvegardé même en l'absence de sauvegardes de parcours.
       const bundle=bundleData();
@@ -709,7 +767,7 @@
       if(stats.empty)return notify('Aucune séance de parcours à exporter. Utilise l’archive JSON pour conserver ton répertoire.');
       const activeClassical=stats.classicRows||[];
       const data=stats.rows.concat(activeClassical).sort((a,b)=>a.date.localeCompare(b.date));
-      const rows=[['Date','Parcours','Identifiant séance','Minutes','Heures','Nature','Catégorie','Minutes piano','Minutes hors piano'],...data.map(r=>[r.date,TRACK_META[r.track].name,r.id,r.minutes===null?'':(r.totalMinutes??r.minutes),r.minutes===null?'':((r.totalMinutes??r.minutes)/60).toFixed(2).replace('.',','),r.track==='classical'?(r.estimated?'Estimation classique conservée':'Classique · durée renseignée'):r.track==='ear'?'Écoute intérieure · hors temps au piano':r.track==='vocab'?'Vocabulaire · durées déclarées séparément':'Piano · séance enregistrée',r.track==='ear'?'Écoute intérieure':r.track==='vocab'?'Vocabulaire':'Piano',r.track==='ear'?0:r.minutes,r.track==='ear'?r.minutes:(r.offPianoMinutes||0)])];
+      const rows=[['Date','Parcours','Identifiant séance','Minutes','Heures','Nature','Catégorie','Minutes piano','Minutes hors piano'],...data.map(r=>[r.date,TRACK_META[r.track].name,r.id,r.minutes===null?'':(r.totalMinutes??r.minutes),r.minutes===null?'':((r.totalMinutes??r.minutes)/60).toFixed(2).replace('.',','),r.track==='classical'?(r.estimated?'Estimation classique conservée':'Classique · durée renseignée'):r.track==='ear'?'Écoute intérieure · hors temps au piano':r.track==='active'?'Écoute active · '+r.title:r.track==='vocab'?'Vocabulaire · durées déclarées séparément':'Piano · séance enregistrée',r.track==='ear'?'Écoute intérieure':r.track==='active'?'Écoute active':r.track==='vocab'?'Vocabulaire':'Piano',r.track==='ear'||r.track==='active'?0:r.minutes,r.track==='ear'||r.track==='active'?r.minutes:(r.offPianoMinutes||0)])];
       const csv=String.fromCharCode(0xFEFF)+rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join(String.fromCharCode(13,10));
       download('statistiques-piano-'+TODAY+'.csv',csv,'text/csv;charset=utf-8');notify('Fichier CSV créé avec les durées classiques quotidiennes.');
     }
@@ -740,9 +798,9 @@
       document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.autoSync)scanLocal(false)});
       setInterval(()=>{if(!document.hidden&&state.autoSync)scanLocal(false)},15000);
     }
-    load();wire();if(state.autoSync)scanLocal(false);render();
+    load();wire();PianoActiveListening.attach({today:()=>new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),hours,shortDate,escapeHTML,kpi,notify,onChange:render});if(state.autoSync)scanLocal(false);render();
     // Exposed only for local verification of the calculations; does not upload anything.
-    window.PianoDashboard={applyCloudSources:(sources,accountId)=>{
+    window.PianoDashboard={syncActiveListening:(client,uid)=>PianoActiveListening.sync(client,uid),activeListeningDisconnected:()=>PianoActiveListening.onDisconnected(),applyCloudSources:(sources,accountId)=>{
       const prepared=[];
       for(const [kind,raw] of Object.entries(sources)) {
         if(!NAMES.includes(kind)||detect(raw,kind)!==kind)throw new Error('Parcours cloud incompatible');
@@ -763,9 +821,10 @@
   <script src="./classical-repertoire.js"></script>
 
   <script defer src="../vendor/supabase-2.95.3.js"></script>
-  <script defer src="../piano-sync.js?v=1.1.0" data-piano-app="dashboard"></script>
+  <script defer src="../piano-sync.js?v=1.2.0" data-piano-app="dashboard"></script>
 <script defer src="./theme-mode.js?v=2" data-piano-theme="dashboard"></script>
 </body>
 </html>
+
 
 
