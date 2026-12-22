@@ -1,4 +1,4 @@
-/* Piano cloud sync v1.1.0. Only publishable configuration belongs in this file. */
+/* Piano cloud sync v1.2.0. Only publishable configuration belongs in this file. */
 (function (global) {
   'use strict';
   const PROJECT_URL = 'https://bwsqextibrjbunlpdwok.supabase.co';
@@ -214,6 +214,9 @@
         if(!global.PianoDashboard?.applyCloudSources)throw new Error('Dashboard adapter unavailable');
         global.PianoDashboard.applyCloudSources(sources,session.user.id);lastCloudSignature=sig;
       }
+      // The Dashboard owns a separate private, per-standard listening journal.
+      // A failure here does not interrupt the existing five parcours.
+      if(global.PianoDashboard?.syncActiveListening){try{await global.PianoDashboard.syncActiveListening(client,session.user.id);}catch(error){console.warn('Écoute active : synchronisation indisponible',error?.message);}}
       const count=Object.keys(sources).length;
       badge(count+' / '+Object.keys(KEYS).length+' parcours synchronisés');
       status(count?'Tableau de bord actualisé · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.':'Aucun parcours reçu pour le moment. Connecte le même accès Piano depuis chacune de tes cinq icônes.');
@@ -244,12 +247,12 @@
     $('sync').onclick=()=>sync();
     $('logout').onclick=async()=>{
       const {error}=await client.auth.signOut({scope:'local'});if(error){problem(error);return;}
-      session=null;lastCloudSignature='';accountUI();badge('Connecter mon suivi');status('Cette application est déconnectée. Les données locales sont conservées.');
+      session=null;lastCloudSignature='';if(isDashboard)global.PianoDashboard?.activeListeningDisconnected?.();accountUI();badge('Connecter mon suivi');status('Cette application est déconnectée. Les données locales sont conservées.');
     };
     client.auth.onAuthStateChange((event,next)=>{
       session=next;accountUI();
       if(next)setTimeout(()=>sync(),0);
-      else {badge('Connecter mon suivi');if(event==='SIGNED_OUT')status('Connecte ton accès Piano pour reprendre la synchronisation.');}
+      else {if(isDashboard)global.PianoDashboard?.activeListeningDisconnected?.();badge('Connecter mon suivi');if(event==='SIGNED_OUT')status('Connecte ton accès Piano pour reprendre la synchronisation.');}
     });
     client.auth.getSession().then(({data,error})=>{if(error)throw error;session=data.session;accountUI();if(session)sync();}).catch(problem);
     window.addEventListener('online',()=>sync());window.addEventListener('focus',()=>sync());
@@ -257,7 +260,8 @@
     window.addEventListener('storage',e=>{if(!isDashboard&&KEYS[app].includes(e.key))schedule();});
     // No background-execution claim: iPad may suspend a closed application.
     setInterval(()=>{if(!document.hidden)sync();},isDashboard?30000:20000);
-    global.PianoCloudSync={sync,open:()=>{accountUI();dialog.showModal();},version:'1.1.0'};
+    global.PianoCloudSync={sync,open:()=>{accountUI();dialog.showModal();},version:'1.2.0'};
   }
 })(globalThis);
+
 
