@@ -2633,6 +2633,164 @@ ol.clean-list li::before {
 <div id="root"></div>
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+<script>
+/* Fiches de maîtrise des standards — indépendantes des critères de passage. */
+(()=> {
+  'use strict';
+  const config = {"app": "blues", "accent": "#1b4e83", "standards": [{"id": "c-jam", "name": "C Jam Blues", "passage": "Blues 12 mesures en Do · CJ1 à CJ8, S68–69 et reprises."}, {"id": "bags", "name": "Bag’s Groove", "passage": "Blues 12 mesures en Fa · BG1 à BG10 et reprises."}, {"id": "blue-monk", "name": "Blue Monk", "passage": "Blues 12 mesures en Si♭ · BM1 à BM10 et reprises."}, {"id": "tenor", "name": "Tenor Madness", "passage": "Blues 12 mesures en Si♭ · TM1 à TM10 et reprises."}, {"id": "nows", "name": "Now’s the Time", "passage": "Blues 12 mesures en Fa · NT1 à NT12 et reprises."}]};
+  const legacyKey = 'piano-standard-mastery-v1:' + config.app;
+  const criteria = [
+    ['Écouter 3 à 5 interprétations', 'Identifier l’enregistrement de référence et le lead sheet retenu ; noter les variantes de tonalité, de forme, de mélodie ou de grille.'],
+    ['Connaître la forme et les repères', 'Compter un chorus ; reconnaître les départs de section, l’entrée du solo et le retour du thème.'],
+    ['Entendre et chanter la mélodie', 'Chanter de mémoire, entendre intérieurement le rythme et retrouver une courte phrase au clavier.'],
+    ['Jouer la mélodie de mémoire', 'Respecter les notes et le rythme de la référence ; pouvoir démarrer à différents points de la forme.'],
+    ['Jouer les fondamentales de mémoire', 'Suivre la grille sans lecture et sans perdre la pulsation ni la forme.'],
+    ['Jouer les accords ou coquilles de mémoire', 'Faire entendre les accords et les changements avec les voicings déjà acquis.'],
+    ['Comprendre l’harmonie', 'Expliquer tonalité(s), degrés, cadences, structure blues ou modale selon le morceau ; repérer tierces, septièmes et notes-guides.'],
+    ['Faire corriger son analyse harmonique', 'Écrire sa propre analyse de la grille de référence, puis la faire vérifier par ChatGPT ou un professeur ; corriger les erreurs et expliquer les corrections.'],
+    ['Transposer un élément utile', 'Transposer un motif, une cadence ou un bloc court dans une autre tonalité, sans obligation de transposer tout le thème.'],
+    ['Relever ou imiter un élément de vocabulaire', 'Choisir une courte cellule de phrasé dans une interprétation, la chanter, la retrouver et la rejouer.'],
+    ['Improviser avec intention', 'Utiliser des motifs, des silences et des notes pertinentes ; garder la pulsation et la forme, même avec très peu de notes.'],
+    ['Paraphraser la mélodie', 'Transformer une seule variable à la fois (rythme, durée, répétition ou hauteur), sans perdre la mélodie originale.'],
+    ['Varier la répartition des rôles MG et MD', 'Attendus : MG fondamentales ou coquilles + MD thème ou solo ; MG fondamentales + MD accords ponctuels ; sur 2 à 4 mesures, MG thème ou motif + MD accords ponctuels ; MG walking bass + MD thème ou solo seulement si le walking est acquis. Stabiliser au moins deux configurations réellement différentes, progressivement, une difficulté à la fois ; aucune obligation de réaliser toutes les configurations sur tout le morceau.'],
+    ['Enchaîner thème – solo(s) – thème', 'Réaliser une prise continue, avec playback si nécessaire ; garder la forme lors des transitions. Respecter les acquis et les critères de passage du programme.'],
+    ['Vérifier la maîtrise dans le temps', 'Rejouer le standard après au moins une semaine sans repartir de zéro : mélodie, forme, grille et improvisation au niveau déjà acquis.']
+  ];
+  const labels=['Non travaillé','En cours','Acquis'];
+  const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let db={}, bridge=null, active=config.standards[0].id, storageOK=true, dialog, lastFocus;
+  const valid = new Set(config.standards.map(x=>x.id));
+  const get = id=> db[id] || (db[id]={criteria:{},notes:'',notesAt:''});
+  const normalize = raw => {
+    const out={};
+    if (!raw || typeof raw!=='object' || Array.isArray(raw)) return out;
+    for (const id of valid) {
+      const row=raw[id]; if(!row||typeof row!=='object'||Array.isArray(row))continue;
+      const clean={criteria:{}, notes:typeof row.notes==='string'?row.notes.slice(0,20000):'', notesAt: typeof row.notesAt==='string'?row.notesAt:''};
+      for(let i=0;i<criteria.length;i++){
+        const c=row.criteria?.[i];
+        if(c && Number.isInteger(c.level) && c.level>=0 && c.level<=2) clean.criteria[i]={level:c.level,at:typeof c.at==='string'?c.at:''};
+      }
+      out[id]=clean;
+    }
+    return out;
+  };
+  const owns=(obj,k)=>Object.prototype.hasOwnProperty.call(obj||{},k);
+  // One state, one JSON backup, one Supabase snapshot. Legacy storage is read-only.
+  function legacy(){
+    try {const saved=localStorage.getItem(legacyKey);return saved?normalize(JSON.parse(saved)):{};}
+    catch(e){return {};}
+  }
+  function merge(previous,incoming){
+    const out=normalize(previous);
+    for(const [id,row] of Object.entries(normalize(incoming))){
+      if(!out[id]){out[id]=row;continue;}
+      const old=out[id];
+      for(const [i,c] of Object.entries(row.criteria)){
+        if(!owns(old.criteria,i)||c.at>=old.criteria[i].at)old.criteria[i]=c;
+      }
+      if(row.notesAt>old.notesAt || (row.notesAt===old.notesAt && !old.notes && row.notes)){
+        old.notes=row.notes;old.notesAt=row.notesAt;
+      }
+    }
+    return out;
+  }
+  function integrate(raw,migrated,current){
+    const incoming=owns(raw,'standardMastery')?normalize(raw.standardMastery):undefined;
+    return {...migrated,standardMastery:current!==undefined
+      ?merge(current,incoming)
+      :(incoming===undefined?legacy():incoming)};
+  }
+  function bind(read,write){bridge={read,write};}
+  function save() {
+    try {
+      if(!bridge)throw Error('Parcours non prêt');
+      bridge.write(normalize(db));
+      storageOK=true;
+    } catch(e){storageOK=false;}
+    showStorage();
+  }
+  function showStorage() {
+    const status=dialog?.querySelector('[data-sm-storage]');
+    if(status) status.textContent=bridge&&storageOK?'Ces fiches font partie de la sauvegarde et du suivi synchronisé du parcours.':'Sauvegarde non disponible : réessaie après l’ouverture complète du parcours.';
+  }
+  function count(id){return Object.values(get(id).criteria).filter(c=>c.level===2).length;}
+  function date(at){
+    if(!at)return '';
+    const dt=new Date(at); return Number.isNaN(dt.getTime())?'':dt.toLocaleDateString('fr-FR');
+  }
+  function build() {
+    if(dialog)return;
+    const css=document.createElement('style');css.textContent=`
+    .sm-launch{white-space:normal!important;line-height:1.2!important;text-align:center}
+    #sm-dialog{--sm-accent:${config.accent};color-scheme:light;width:min(760px,calc(100vw - 24px));max-width:760px;max-height:calc(100dvh - 24px);padding:0;border:1px solid #d5dce3;border-radius:20px;box-shadow:0 18px 70px #0005;background:#fff;color:#17283c;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;overflow:auto;overscroll-behavior:contain}
+    #sm-dialog::backdrop{background:#1525389c}
+    #sm-dialog *{box-sizing:border-box}
+    #sm-dialog .sm-head{position:sticky;top:0;background:#fff;z-index:2;padding:19px 22px 14px;border-bottom:1px solid #e3e7ed}
+    #sm-dialog h2{font-size:21px;line-height:1.25;color:#17283c;margin:0 36px 6px 0}
+    #sm-dialog p{margin:6px 0;line-height:1.45}
+    #sm-dialog .sm-sub{color:#516177;font-size:13px}
+    #sm-dialog label{display:block;font-weight:650;font-size:13px;color:#34465b;margin:10px 0 5px}
+    #sm-dialog button,#sm-dialog select,#sm-dialog textarea{font:inherit}
+    #sm-dialog button{cursor:pointer;background:#fff;color:var(--sm-accent);border:1px solid #c9d3df;border-radius:9px;padding:8px 11px;min-height:40px;font-weight:650}
+    #sm-dialog button:focus-visible,#sm-dialog select:focus-visible,#sm-dialog textarea:focus-visible{outline:2px solid var(--sm-accent);outline-offset:2px}
+    #sm-dialog .sm-close{position:absolute;top:14px;right:14px;font-size:23px;padding:3px 11px}
+    #sm-dialog select,#sm-dialog textarea{width:100%;border:1px solid #c9d3df;border-radius:9px;background:#fff;color:#17283c;padding:9px 10px}
+    #sm-dialog .sm-content{padding:14px 22px 20px}
+    #sm-dialog .sm-progress{height:8px;overflow:hidden;border-radius:10px;background:#e6ebf0;margin-top:8px}
+    #sm-dialog .sm-progress span{display:block;height:100%;background:var(--sm-accent);border-radius:10px}
+    #sm-dialog .sm-items{display:grid;gap:8px;margin:12px 0}
+    #sm-dialog .sm-item{border:1px solid #dce3e9;border-radius:12px;padding:12px;display:grid;grid-template-columns:1fr minmax(135px,160px);gap:10px;align-items:center}
+    #sm-dialog .sm-item[data-level="2"]{background:#f1faf3;border-color:#a6cdaf}
+    #sm-dialog .sm-item[data-level="1"]{background:#fffaf0;border-color:#edd5ae}
+    #sm-dialog .sm-title{font-weight:700;color:#17283c;line-height:1.35}
+    #sm-dialog .sm-detail{font-size:13px;color:#4b5a6e;line-height:1.45;margin-top:4px}
+    #sm-dialog .sm-date{font-size:11px;color:#59697a;margin-top:5px}
+    #sm-dialog textarea{min-height:94px;resize:vertical}
+    #sm-dialog .sm-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+    #sm-dialog .sm-storage{font-size:12px;color:#516177}
+    #sm-dialog .sm-success{font-size:13px;color:#17663c;min-height:19px}
+    @media(max-width:540px){#sm-dialog .sm-item{grid-template-columns:1fr;gap:7px}#sm-dialog .sm-head,#sm-dialog .sm-content{padding-left:14px;padding-right:14px}#sm-dialog h2{font-size:18px}}
+    `;document.head.append(css);
+    dialog=document.createElement('dialog');dialog.id='sm-dialog';dialog.setAttribute('aria-labelledby','sm-title');
+    dialog.innerHTML='<header class="sm-head"><button type="button" class="sm-close" aria-label="Fermer">×</button><h2 id="sm-title">Fiche de maîtrise d’un standard</h2><p class="sm-sub">À compléter au fil des différents passages sur chaque standard, sans remplacer ni conditionner les critères de passage du programme.</p><label for="sm-standard">Standard</label><select id="sm-standard"></select><p class="sm-sub" data-sm-passage></p><p data-sm-count aria-live="polite"></p><div class="sm-progress" aria-hidden="true"><span></span></div></header><div class="sm-content"><div class="sm-items" data-sm-items></div><label for="sm-notes">Notes, références et points à revoir</label><textarea id="sm-notes" maxlength="20000" placeholder="Édition, tonalité, version de référence, analyse corrigée, difficultés, prochaine reprise…"></textarea><p class="sm-storage" data-sm-storage></p><p class="sm-success" data-sm-message role="status"></p></div>';
+    document.body.append(dialog);
+    dialog.querySelector('.sm-close').addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>lastFocus?.focus?.());
+    dialog.querySelector('#sm-standard').addEventListener('change',e=>{active=e.target.value;render();dialog.scrollTop=0;});
+    dialog.querySelector('#sm-notes').addEventListener('input',e=>{const row=get(active);row.notes=e.target.value;row.notesAt=new Date().toISOString();save();});
+    dialog.querySelector('[data-sm-items]').addEventListener('change',e=>{
+      const sel=e.target.closest('select[data-sm-index]');if(!sel)return;
+      const i=Number(sel.dataset.smIndex);if(!Number.isInteger(i)||i<0||i>=criteria.length)return;
+      get(active).criteria[i]={level:Number(sel.value),at:new Date().toISOString()};
+      save();sel.closest('.sm-item').dataset.level=sel.value;sel.parentElement.querySelector('.sm-date').textContent='Mis à jour le '+date(get(active).criteria[i].at);updateSummary();
+    });
+  }
+  function updateSummary(){
+    const total=count(active);
+    dialog.querySelector('[data-sm-count]').textContent=total+' / '+criteria.length+' critères acquis';
+    dialog.querySelector('.sm-progress span').style.width=(100*total/criteria.length)+'%';
+    dialog.querySelector('#sm-standard').innerHTML=config.standards.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===active?' selected':'')+'>'+esc(s.name)+' ('+count(s.id)+'/15)</option>').join('');
+  }
+  function render(){
+    const standard=config.standards.find(s=>s.id===active),row=get(active);
+    dialog.querySelector('[data-sm-passage]').textContent=standard.passage;
+    updateSummary();
+    dialog.querySelector('[data-sm-items]').innerHTML=criteria.map(([title,detail],i)=>{
+      const c=row.criteria[i]||{level:0,at:''};
+      return '<div class="sm-item" data-level="'+c.level+'"><div><div class="sm-title">'+(i+1)+'. '+esc(title)+'</div><div class="sm-detail">('+esc(detail)+')</div></div><div><select aria-label="'+esc(title)+'" data-sm-index="'+i+'">'+labels.map((l,j)=>'<option value="'+j+'"'+(j===c.level?' selected':'')+'>'+l+'</option>').join('')+'</select><div class="sm-date">'+(c.at?'Mis à jour le '+esc(date(c.at)):'')+'</div></div></div>';
+    }).join('');
+    dialog.querySelector('#sm-notes').value=row.notes;
+    showStorage();
+  }
+  window.StandardMastery={
+    integrate, merge, bind,
+    open(name){if(!bridge)return;db=normalize(bridge.read());build();const chosen=config.standards.find(s=>s.id===name||s.name===name);if(chosen)active=chosen.id;render();dialog.querySelector('[data-sm-message]').textContent='';lastFocus=document.activeElement;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;},
+  };
+  document.addEventListener('click',e=>{const el=e.target.closest('[data-mastery-open]');if(el){e.preventDefault();window.StandardMastery.open(el.dataset.masteryOpen);}});
+})();
+
+</script>
 <script>// Généré depuis le parcours pédagogique personnalisé.
 // Ne pas modifier à la main : relancer scripts/generate-plan-data.py.
 const phases = [
@@ -4148,6 +4306,7 @@ function initialData() {
         sessions: {},
         unitProgress: {},
         reviews: {},
+        standardMastery: {},
     };
 }
 function dateFromISO(iso) {
@@ -4489,7 +4648,10 @@ function Home() {
             try {
                 const saved = window.localStorage.getItem(STORAGE_KEY);
                 if (saved) {
-                    setData(migrateData(JSON.parse(saved)));
+                    const raw=JSON.parse(saved);
+                    setData(window.StandardMastery.integrate(raw,migrateData(raw)));
+                } else {
+                    setData(prev=>window.StandardMastery.integrate(null,prev));
                 }
             }
             catch {
@@ -4506,6 +4668,9 @@ function Home() {
             return;
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     }, [data, hydrated]);
+    useEffect(()=>{
+        if(hydrated)window.StandardMastery.bind(()=>data.standardMastery,next=>setData(prev=>({...prev,standardMastery:window.StandardMastery.merge(prev.standardMastery,next)})));
+    },[data.standardMastery,hydrated]);
     function notify(message) {
         setNotice(message);
         window.setTimeout(() => setNotice(""), 3200);
@@ -4703,7 +4868,9 @@ function Home() {
         const reader = new FileReader();
         reader.onload = () => {
             try {
-                setData(migrateData(JSON.parse(String(reader.result))));
+                const raw=JSON.parse(String(reader.result));
+                const migrated=migrateData(raw);
+                setData(prev=>window.StandardMastery.integrate(raw,migrated,prev.standardMastery));
                 notify("Sauvegarde restaurée.");
             }
             catch {
@@ -4787,6 +4954,7 @@ function Home() {
                         view === "sessions" && "Votre journal de séances.",
                         view === "reference" && "Votre filet de sécurité pédagogique.")),
                 React.createElement("div", { className: "top-actions" },
+                    React.createElement("button", { className: "button button--quiet sm-launch", onClick: () => window.StandardMastery.open(), type: "button", disabled: !hydrated }, "Fiches de maîtrise"),
                     React.createElement("span", { className: "save-state" }, hydrated ? "Enregistré sur cet appareil" : "Ouverture…"),
                     React.createElement("button", { className: "button button--quiet", onClick: () => setSettingsOpen(true), type: "button" }, "Sauvegarde"),
                     React.createElement("button", { className: "avatar", onClick: () => setSettingsOpen(true), type: "button", "aria-label": "Ouvrir les r\u00E9glages" }, "O"))),
